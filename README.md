@@ -1,5 +1,7 @@
 # Редакторский инструмент для естественного делового письма на русском
 
+[Установка skill](#установка-skill) · [Основной промпт](./adapters/prompt/humanize-russian-business-text.prompt.md) · [Чат с файлами](#чат-с-файлами)
+
 Этот репозиторий содержит редакторский инструмент и набор спецификаций для prompt-инженерии, который помогает переписывать русскоязычный деловой текст так, чтобы он звучал естественно, ясно, профессионально и по-человечески.
 
 Используйте его, когда текст выглядит нейросетевым, слишком отполированным, канцелярским, шаблонным или корпоративно-пустым, но при этом должен оставаться деловым, точным и фактически корректным.
@@ -216,210 +218,98 @@ editorial-skill-for-natural-russian-business-writing/
 
 ## Как использовать
 
-Ниже описаны пять сценариев:
+| Где пишете | Что взять | Как начать |
+| --- | --- | --- |
+| Codex или Claude Code | Архив `humanize-russian-business-text.zip` или [папку skill](./adapters/skill/) | [Установить skill](#установка-skill) и вызвать его по имени |
+| Обычный чат | [Основной промпт](./adapters/prompt/humanize-russian-business-text.prompt.md) | [Вставить текст инструкции и свой запрос](#обычный-чат) |
+| ChatGPT Projects или Gemini Gems | Архив `humanize-russian-business-text-prompt.zip` или [четыре файла](./adapters/prompt/) | [Разнести инструкцию и материалы по соответствующим полям](#чат-с-файлами) |
 
-1. установка общего `skill` в Codex;
-2. установка общего `skill` в Claude Code;
-3. быстрый одноразовый запуск в ChatGPT или Gemini;
-4. использование в ChatGPT Projects или GPTs;
-5. использование в Gemini Gems.
+### Установка skill
 
-Во всех пяти сценариях `core/` остаётся единственным каноническим источником редакторской логики.
+Выберите один каталог для своего клиента. Для установки в отдельный проект используйте путь от корня проекта.
 
-### Установка в Codex
+| Клиент | Для пользователя | Для проекта |
+| --- | --- | --- |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `~/.agents/skills/` | `.agents/skills/` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/` | `.claude/skills/` |
 
-Переносимый skill для Codex лежит в каталоге [`adapters/skill`](./adapters/skill/). Это готовый runtime-пакет, поэтому его можно копировать целиком.
+Если редактор уже установлен, сначала [сохраните предыдущую версию](#обновление-и-возврат). Для новой установки распакуйте ZIP в выбранный каталог. Архив уже содержит папку с именем skill. Если пользуетесь копией репозитория, скопируйте папку `adapters/skill/` в выбранный каталог под именем `humanize-russian-business-text`.
 
-Имя skill-а: `humanize-russian-business-text`
-
-#### Вариант 1. Если репозиторий уже у вас на компьютере
-
-Windows PowerShell:
-
-```powershell
-New-Item -ItemType Directory -Force "$HOME\.codex\skills\humanize-russian-business-text" | Out-Null
-Copy-Item -Recurse -Force ".\adapters\skill\*" "$HOME\.codex\skills\humanize-russian-business-text\"
-```
-
-macOS / Linux:
-
-```bash
-mkdir -p ~/.codex/skills/humanize-russian-business-text
-cp -R ./adapters/skill/* ~/.codex/skills/humanize-russian-business-text/
-```
-
-#### Вариант 2. Если хотите сначала клонировать репозиторий
-
-Windows PowerShell:
-
-```powershell
-git clone https://github.com/ValentinAvramko/editorial-skill-for-natural-russian-business-writing.git
-cd editorial-skill-for-natural-russian-business-writing
-New-Item -ItemType Directory -Force "$HOME\.codex\skills\humanize-russian-business-text" | Out-Null
-Copy-Item -Recurse -Force ".\adapters\skill\*" "$HOME\.codex\skills\humanize-russian-business-text\"
-```
-
-macOS / Linux:
-
-```bash
-git clone https://github.com/ValentinAvramko/editorial-skill-for-natural-russian-business-writing.git
-cd editorial-skill-for-natural-russian-business-writing
-mkdir -p ~/.codex/skills/humanize-russian-business-text
-cp -R ./adapters/skill/* ~/.codex/skills/humanize-russian-business-text/
-```
-
-После копирования перезапустите Codex, если skill не появился сразу.
-
-#### Что должно получиться после установки
-
-В каталоге `~/.codex/skills/humanize-russian-business-text/` должны лежать:
-
-- `SKILL.md`
-- `references/patterns.md`
-- `references/examples.md`
-- `agents/openai.yaml`
-
-`openai.yaml` должен лежать именно внутри `agents/openai.yaml` в составе skill-пакета.
-
-### Использование в Codex
-
-После установки вызовите skill по имени и вставьте текст.
-
-Простой вариант:
+Внутри папки `humanize-russian-business-text/` должны лежать четыре файла.
 
 ```text
-Используй $humanize-russian-business-text и перепиши этот текст:
-
-[ваш текст]
+SKILL.md
+agents/openai.yaml
+references/examples.md
+references/patterns.md
 ```
 
-Более точный вариант:
+Начните новый сеанс. Если редактор не появился, проверьте, что `SKILL.md` лежит сразу в папке с именем skill. Для диагностики, изменения отдельной строки и редактирования технических требований надёжнее вызвать редактор явно.
+
+**Codex**
 
 ```text
-Используй $humanize-russian-business-text.
-Жанр и канал: [письмо, сообщение, описание, документ].
-Адресат и задача: [кто будет читать и какой результат нужен].
-Ожидаемая реакция: [что адресат должен понять или сделать].
-Обязательно сохранить: [факты и ограничения].
-Можно сократить: [второстепенные детали].
-Авторские опоры: [черновик, заметки, расшифровка речи, правки или предыдущий текст — необязательно].
-Стилевые координаты: [прямота, формальность, подробность — необязательно].
-
-Если проблема только в отдельных фразах, правь минимально. Если исходник переносит материал без смысловой иерархии, пересобери композицию из исходных фактов и не выдумывай новые.
-Верни только итоговый вариант.
-
-[ваш текст]
+$humanize-russian-business-text
+Проверь, кто должен ответить. Не переписывай сообщение.
+После встречи Лена сказала Ольге, что она пришлёт договор.
 ```
 
-Если нужен комментарий к правкам, можно написать так:
+**Claude Code**
 
 ```text
-Используй $humanize-russian-business-text и перепиши текст.
-Сначала дай итоговый вариант, потом коротко перечисли, что именно было исправлено.
-
-[ваш текст]
+/humanize-russian-business-text Сократи только заголовок отчёта «Информация о результатах проверки счетов».
 ```
 
-### Установка в Claude Code
+#### Установка через Skills CLI
 
-Для Claude Code используется тот же переносимый skill из [`adapters/skill`](./adapters/skill/).
-
-Windows PowerShell:
-
-```powershell
-New-Item -ItemType Directory -Force "$HOME\.claude\skills\humanize-russian-business-text" | Out-Null
-Copy-Item -Recurse -Force ".\adapters\skill\*" "$HOME\.claude\skills\humanize-russian-business-text\"
-```
-
-macOS / Linux:
-
-```bash
-mkdir -p ~/.claude/skills/humanize-russian-business-text
-cp -R ./adapters/skill/* ~/.claude/skills/humanize-russian-business-text/
-```
-
-После копирования перезапустите Claude Code, если skill не появился сразу.
-
-После этого Claude Code сможет использовать адаптер как обычный skill: автоматически по описанию или вручную через `/humanize-russian-business-text`.
-
-Минимальная структура после установки:
-
-- `~/.claude/skills/humanize-russian-business-text/SKILL.md`;
-- `~/.claude/skills/humanize-russian-business-text/references/patterns.md`;
-- `~/.claude/skills/humanize-russian-business-text/references/examples.md`.
-
-Каталог `agents/` можно оставить как есть: это часть общего skill-пакета, и Claude Code она не мешает.
-
-Пример запроса:
+В новом проекте можно установить skill из локальной копии репозитория. Подставьте путь к её корню. Команда создаёт копию в `.agents/skills/` и файл `skills-lock.json`.
 
 ```text
-/humanize-russian-business-text
-
-Это деловой текст.
-Нужно убрать нейрояз и шаблонные формулировки, но сохранить факты, ограничения и спокойный профессиональный тон.
-Если текст уже нормальный, правь минимально.
-Верни только итоговый вариант.
-
-[ваш текст]
+npx --yes skills@1.12.2 add ./path/to/repository --skill humanize-russian-business-text -a codex --copy -y
 ```
 
-### Быстрый запуск в ChatGPT или Gemini
-
-Для обычных чатов используйте самодостаточный quick-chat prompt из [`adapters/prompt/humanize-russian-business-text.prompt.md`](./adapters/prompt/humanize-russian-business-text.prompt.md).
-
-1. Откройте [`adapters/prompt/humanize-russian-business-text.prompt.md`](./adapters/prompt/humanize-russian-business-text.prompt.md).
-2. Скопируйте его целиком в начало нового диалога.
-3. Вставьте исходный текст.
-4. Дайте короткую задачу: что это за жанр, насколько глубоко можно править и нужен ли комментарий к правкам.
-
-Базовый запрос:
+Команда [Skills CLI](https://github.com/vercel-labs/skills) с адресом GitHub берёт версию из основной ветки. Для пробы изменений из другой ветки используйте архив этой версии или локальную копию.
 
 ```text
-Перепиши этот текст так, чтобы он звучал естественно и по-деловому.
-Не придумывай новые факты и не делай его более рекламным.
-Нужен только итоговый вариант.
-
-Текст:
-...
+npx skills add ValentinAvramko/editorial-skill-for-natural-russian-business-writing --skill humanize-russian-business-text
 ```
 
-`humanize-russian-business-text.prompt.md` самодостаточен для обычного чата.
+### Обновление и возврат
 
-Если нужен более точный контроль, можно дополнительно загрузить рядом:
+Если устанавливали вручную, проверьте и прежний путь Codex `~/.codex/skills/humanize-russian-business-text/`. Сохраните старую папку целиком за пределами всех каталогов `skills`. Запишите исходный путь. Отдельно сохраните личные примеры и правки. Распакуйте новую версию в свободный каталог и проверьте явный вызов. Убедитесь, что в списке клиента осталась одна копия.
 
-- [`adapters/prompt/humanize-russian-business-text.patterns.md`](./adapters/prompt/humanize-russian-business-text.patterns.md) для AI-штампов, канцелярита, карьерного шаблона и слишком гладкого тона;
-- [`adapters/prompt/humanize-russian-business-text.examples.md`](./adapters/prompt/humanize-russian-business-text.examples.md) для калибровки глубины правки.
+Чтобы вернуться к прежней версии, вынесите новую папку из каталога `skills`, восстановите сохранённую папку по исходному пути и начните новый сеанс. Для установки через менеджер пакетов учитывайте его файл фиксации версий.
 
-Практически это обычно выглядит так:
+### Обычный чат
 
-- для ChatGPT достаточно вставить `humanize-russian-business-text.prompt.md`, короткую рамку задачи и текст;
-- для Gemini полезно отдельно повторить ограничение «верни только итоговый текст», если модель начинает объяснять вместо редактирования.
+Скопируйте [основной промпт](./adapters/prompt/humanize-russian-business-text.prompt.md) целиком. Под ним отдельно напишите задачу и исходник. Если смысл делового оборота допускает разные трактовки, укажите, какого действия ждёте от читателя. В Gemini особенно важно назвать действие. Слова «обсудить» и «согласовать» задают разные задачи.
 
-### ChatGPT Projects или GPTs
+```text
+Задача
+Отредактируй сообщение для коллег. Здесь «синхронизироваться» означает «обсудить», а следующий этап — тема обсуждения. Верни одно предложение без новых просьб, сроков и формата встречи.
 
-Для ChatGPT Projects или GPTs используйте prompt-пакет как разделённый слой:
+Исходник
+Коллеги, важно отметить, что в свою очередь нам необходимо проактивно синхронизироваться по следующему этапу работ.
+```
 
-1. В instructions вставьте [`adapters/prompt/humanize-russian-business-text.instructions.md`](./adapters/prompt/humanize-russian-business-text.instructions.md).
-2. В knowledge / files обязательно загрузите [`adapters/prompt/humanize-russian-business-text.prompt.md`](./adapters/prompt/humanize-russian-business-text.prompt.md).
-3. Дополнительно загрузите:
-   - [`adapters/prompt/humanize-russian-business-text.patterns.md`](./adapters/prompt/humanize-russian-business-text.patterns.md)
-   - [`adapters/prompt/humanize-russian-business-text.examples.md`](./adapters/prompt/humanize-russian-business-text.examples.md)
-4. В рабочем чате давайте только задачу и исходный текст.
+### Чат с файлами
 
-В этой схеме `instructions.md` не дублирует редакторскую спецификацию, а требует использовать `humanize-russian-business-text.prompt.md` как обязательный основной файл.
+1. Распакуйте комплект промпта. Скопируйте содержимое [instructions.md](./adapters/prompt/humanize-russian-business-text.instructions.md) в инструкции [проекта ChatGPT](https://help.openai.com/en/articles/10169521-projects-in-chatgpt) или [Gem в Gemini](https://support.google.com/gemini/answer/15235603).
+2. Добавьте в материалы обязательный [humanize-russian-business-text.prompt.md](./adapters/prompt/humanize-russian-business-text.prompt.md). Сохраните имя. Если файла нет, редактор попросит его подключить.
+3. При необходимости добавьте [справочник оборотов](./adapters/prompt/humanize-russian-business-text.patterns.md) и [примеры правки](./adapters/prompt/humanize-russian-business-text.examples.md). Если важно свериться с обоими файлами, прямо попросите прочитать их перед работой.
+4. В новом диалоге передайте задачу и исходник. Проверьте, что в ответ не перешли чужие факты из справочника.
 
-### Gemini Gems
+Перед отправкой длинного отчёта сверьте цифры с исходником. В проверке Gemini потерял часть показателей даже с обоими справочниками. Для требования отдельно проверьте, кто обязан выполнить действие. Например, обработать повторную доставку события и обеспечить его доставку — разные обязанности.
 
-Для Gemini Gems используйте prompt-пакет как разделённый слой:
+Доступность [Skills в ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) зависит от продукта и настроек рабочего пространства. Для повторного использования промпта подойдёт проект. При переносе из Custom GPT учитывайте [сроки отключения для своей учётной записи](https://help.openai.com/en/articles/8554407-gpts-in-chatgpt).
 
-1. В instructions Gem вставьте [`adapters/prompt/humanize-russian-business-text.instructions.md`](./adapters/prompt/humanize-russian-business-text.instructions.md).
-2. В knowledge обязательно загрузите [`adapters/prompt/humanize-russian-business-text.prompt.md`](./adapters/prompt/humanize-russian-business-text.prompt.md).
-3. Дополнительно загрузите:
-   - [`adapters/prompt/humanize-russian-business-text.patterns.md`](./adapters/prompt/humanize-russian-business-text.patterns.md)
-   - [`adapters/prompt/humanize-russian-business-text.examples.md`](./adapters/prompt/humanize-russian-business-text.examples.md)
-4. В самих чатах с Gem давайте только задачу и текст.
+### Три примера проверки смысла
 
-Gemini иногда чаще уходит в объяснения вместо редактирования, поэтому в рабочих запросах полезно отдельно повторять ограничение: «верни только итоговый текст».
+| Исходник | Возможная правка | Что сохранено |
+| --- | --- | --- |
+| В случае поступления оплаты до среды включительно мы планируем осуществить отгрузку в пятницу. | Если получим оплату до среды включительно, планируем отгрузить в пятницу. | Среда входит в срок. Пятница остаётся планом |
+| Максимальный объём файла составляет не более 5 МБ. | Размер файла не должен превышать 5 МБ. | Ровно 5 МБ допустимы |
+| В связи с тем, что решение не принято, просьба направить варианты. | Решения пока нет. Пришлите варианты, пожалуйста. | Адресата просят представить варианты. Ему не поручают принять решение |
 
 ### Системное сравнение
 

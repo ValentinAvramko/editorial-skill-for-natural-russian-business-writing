@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 ROOT = Path(__file__).resolve().parent.parent
 CORE_DIR = ROOT / "core"
 ADAPTERS_DIR = ROOT / "adapters"
 PROMPT_DIR = ADAPTERS_DIR / "prompt"
+SKILL_NAME = "humanize-russian-business-text"
 
 PROMPT_SPEC_PATH = CORE_DIR / "prompt-spec.md"
 PATTERNS_PATH = CORE_DIR / "patterns.md"
@@ -41,9 +44,9 @@ SECTION_ORDER = [
     "Правило выдачи",
 ]
 
-SKILL_FRONTMATTER = """---
-name: humanize-russian-business-text
-description: Разбирай и редактируй русские деловые тексты по просьбе автора. Подходит для диагностики формулировок, точечной правки, локальной редактуры и реконструкции писем, сообщений, отчётов, откликов, кейсов и требований. Применяй при работе над текстом. Перевод, проверка логики API и реализация требований сами по себе не требуют этого skill.
+SKILL_FRONTMATTER = f"""---
+name: {SKILL_NAME}
+description: Используй для разбора и редактирования русских деловых писем, сообщений, отчётов, откликов и требований. Подходит для точечной правки и перестройки текста. Перевод, анализ логики API и реализация требований сами по себе не требуют редакторской правки.
 ---
 """
 
@@ -226,6 +229,44 @@ def check_files(files: list[RenderedFile]) -> int:
     return 0
 
 
+def command_package(args: argparse.Namespace) -> int:
+    files = build_expected_files()
+    if check_files(files):
+        return 1
+
+    # Берём только файлы поставки. Содержимое рабочей папки может быть личным.
+    skill_dir = SKILL_PATH.parent
+    metadata = skill_dir / "agents" / "openai.yaml"
+    skill = {}
+    prompt = {}
+    for path in [*(item.path for item in files), metadata]:
+        if path.is_symlink() or path.parent.is_symlink() or not path.is_file():
+            raise ValueError(f"Нужен обычный файл поставки: {to_repo_relative(path)}")
+        content = path.read_text(encoding="utf-8")
+        if not content.strip():
+            raise ValueError(f"Пустой файл: {to_repo_relative(path)}")
+        if path.parent == PROMPT_DIR:
+            prompt[path.name] = content
+        else:
+            skill[f"{SKILL_NAME}/{path.relative_to(skill_dir).as_posix()}"] = content
+
+    output = args.output
+    if output.exists():
+        raise ValueError(f"Выберите новый каталог для архивов: {output}")
+    output.mkdir(parents=True)
+    for name, entries in [(SKILL_NAME, skill), (f"{SKILL_NAME}-prompt", prompt)]:
+        archive = output / f"{name}.zip"
+        with ZipFile(archive, "x") as package:
+            for member, content in sorted(entries.items()):
+                # Фиксированные дата, права и LF исключают зависимость от checkout.
+                info = ZipInfo(member)
+                info.create_system = 3
+                info.external_attr = 0o100644 << 16
+                package.writestr(info, content.encode("utf-8"), compress_type=ZIP_DEFLATED)
+        print(f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}")
+    return 0
+
+
 def to_repo_relative(path: Path) -> str:
     return path.relative_to(ROOT).as_posix()
 
@@ -245,6 +286,12 @@ def build_parser() -> argparse.ArgumentParser:
         "check", help="Проверить, что производные adapter-файлы синхронизированы."
     )
     check_parser.set_defaults(func=command_check)
+
+    package_parser = subparsers.add_parser(
+        "package", help="Проверить сборку и создать два ZIP для локальной установки."
+    )
+    package_parser.add_argument("--output", type=Path, required=True, help="Новый каталог")
+    package_parser.set_defaults(func=command_package)
     return parser
 
 

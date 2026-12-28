@@ -2,6 +2,10 @@ adapter_id: prompt
 platform: "Portable Chat Prompt + Project Instructions (ChatGPT, Gemini, etc.)"
 status: active
 
+archive:
+  name: humanize-russian-business-text-prompt.zip
+  root: ""
+
 source_of_truth:
   prompt_spec: core/prompt-spec.md
   patterns: core/patterns.md
@@ -16,7 +20,7 @@ deliverables:
     role: самодостаточный prompt-entrypoint для обычных одноразовых чатов
   project_instruction:
     path: adapters/prompt/humanize-russian-business-text.instructions.md
-    role: тонкий instructions-слой, который требует использовать основной prompt-файл в ChatGPT Projects, GPTs, Gemini Gems и похожих форматах
+    role: инструкции для ChatGPT Projects, Gemini Gems и других чатов с файлами, требующие основной промпт
   references:
     - path: adapters/prompt/humanize-russian-business-text.patterns.md
       source: core/patterns.md
@@ -44,6 +48,8 @@ forbidden_adapter_changes:
 
 validation_policy:
   evaluation_source: core
+  installation_checks: test/adapter-acceptance.md
+  archive_checks: test/test_packages.py
   release_gate: проверять основной prompt-файл, instructions-слой и reference-файлы на общем наборе кейсов при значимых изменениях core или prompt-слоя
 
 notes:

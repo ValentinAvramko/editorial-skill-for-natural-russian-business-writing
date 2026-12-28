@@ -2,6 +2,10 @@ adapter_id: skill
 platform: "Agent Skills (Codex, Claude Code)"
 status: active
 
+archive:
+  name: humanize-russian-business-text.zip
+  root: humanize-russian-business-text/
+
 source_of_truth:
   prompt_spec: core/prompt-spec.md
   patterns: core/patterns.md
@@ -44,6 +48,8 @@ forbidden_adapter_changes:
 
 validation_policy:
   evaluation_source: core
+  installation_checks: test/adapter-acceptance.md
+  archive_checks: test/test_packages.py
   release_gate: проверять skill на общем наборе кейсов при значимых изменениях core, SKILL.md или references
 
 notes:
