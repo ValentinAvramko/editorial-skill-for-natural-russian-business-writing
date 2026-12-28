@@ -47,5 +47,5 @@ validation_policy:
 
 notes:
   - Каноническая редакторская логика живёт только в core/.
-  - `humanize-russian-business-text.prompt.md` предназначен для ручной вставки в обычные чаты и должен оставаться самодостаточным без обязательных ссылок на reference-файлы.
-  - `humanize-russian-business-text.instructions.md` не должен дублировать prompt-спецификацию и должен требовать обязательного использования `humanize-russian-business-text.prompt.md`.
+  - "`humanize-russian-business-text.prompt.md` предназначен для ручной вставки в обычные чаты и должен оставаться самодостаточным без обязательных ссылок на reference-файлы."
+  - "`humanize-russian-business-text.instructions.md` не должен дублировать prompt-спецификацию и должен требовать обязательного использования `humanize-russian-business-text.prompt.md`."
