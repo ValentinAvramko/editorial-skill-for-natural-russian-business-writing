@@ -7,6 +7,7 @@ source_of_truth:
   patterns: core/patterns.md
   examples: core/examples.md
   evaluation_cases: core/eval-cases.md
+  editing_scenarios: core/editing-scenarios.md
   evaluation_rubric: core/eval-rubric.md
 
 deliverables:
