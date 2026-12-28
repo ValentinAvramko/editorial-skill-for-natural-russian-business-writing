@@ -339,12 +339,14 @@ npx skills add ValentinAvramko/editorial-skill-for-natural-russian-business-writ
 
 Скрипт лежит в [`test/eval_runner.py`](./test/eval_runner.py).
 
+Выберите набор через `--suite`. Значение `regression` выбирает № 1–20, `pilot` — № 21–32, `holdout` — № 33–68. По умолчанию `all` включает все 68 заданий. После первого сравнения опубликованные задания годятся для повторной проверки. Для независимой оценки следующей версии понадобятся новые тексты.
+
 ### Базовый сценарий
 
 1. Создайте шаблон прогона:
 
 ```powershell
-python test/eval_runner.py init-run --name codex-smoke --target "codex adapter" --output tmp/codex-smoke.json
+python test/eval_runner.py init-run --suite regression --name codex-smoke --target "codex adapter" --output tmp/codex-smoke.json
 ```
 
 2. Заполните в JSON для каждого кейса:
@@ -360,7 +362,15 @@ python test/eval_runner.py init-run --name codex-smoke --target "codex adapter" 
 python test/eval_runner.py report --input tmp/codex-smoke.json --output tmp/codex-smoke-report.md
 ```
 
+В отчёт попадают только полные наборы с уникальными номерами, непустыми ответами и восемью целочисленными оценками на задание. Старые полные прогоны № 1–20, 21–32 и 1–32 без поля `suite` остаются совместимыми.
+
 ### Полезные команды
+
+Чтобы передать модели только пользовательские задания, выгрузите массив `inputs`. Отправляйте по одному элементу в отдельный диалог. Полный экспорт с критериями предназначен для оценщика.
+
+```text
+python test/eval_runner.py export-cases --suite holdout --inputs-only --output tmp/inputs.json
+```
 
 Выгрузить кейсы в JSON:
 
