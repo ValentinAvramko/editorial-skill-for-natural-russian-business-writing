@@ -16,7 +16,10 @@ NAME = "humanize-russian-business-text"
 ARMS = "ABCDEF"
 GROUPS = ("штампы", "канцелярит", "заимствования", "кальки", "построение", "чистовые")
 CANDIDATE_PREFIX = "0cec179d11cfae2ff6e8b42275733517cd12ddd9e330ba9dd7ac4440ad67afc5"
-CHALLENGER_PREFIX = "7485f8bddadb0c7fbefc3101389cb6328cf4a3a511257bf567e92abd9dd3fdf5"
+CHALLENGER_PREFIXES = {
+    "7485f8bddadb0c7fbefc3101389cb6328cf4a3a511257bf567e92abd9dd3fdf5": "G",
+    "435ad2cfcd5732135b61cfc2a2ef1c4a390a361c654fd73e0d4fcc8e1327ac82": "H",
+}
 
 
 def digest(value: str) -> str:
@@ -67,9 +70,10 @@ def prepare(
     }
     if challenger is not None:
         new = instructions(challenger, NAME, candidate=True)
-        if digest(new) != CHALLENGER_PREFIX:
-            raise ValueError("Для G нужна зафиксированная версия короткого редактора")
-        prefixes["G"] = new
+        arm = CHALLENGER_PREFIXES.get(digest(new))
+        if arm is None:
+            raise ValueError("Нужна зафиксированная версия короткого редактора G или H")
+        prefixes[arm] = new
     cases = read_cases()
     other = [*prefixes.values(), *(case.input_text for case in load_cases())]
     if any(row["material"] in text for row in cases for text in other):
@@ -100,7 +104,9 @@ if __name__ == "__main__":
     parser.add_argument(
         "--candidate", type=Path, required=True, help="Папка skill из ed15293 (D)"
     )
-    parser.add_argument("--challenger", type=Path, help="Папка короткого редактора (G)")
+    parser.add_argument(
+        "--challenger", type=Path, help="Папка короткого редактора G или H"
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     prepare(args.baseline, args.candidate, args.output, args.challenger)

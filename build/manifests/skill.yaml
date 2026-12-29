@@ -21,9 +21,11 @@ deliverables:
   references:
     - path: adapters/skill/references/patterns.md
       source: core/patterns.md
+      before: "<!-- end:adapter -->"
       role: локальный справочник паттернов для runtime-распознавания
     - path: adapters/skill/references/examples.md
       source: core/examples.md
+      before: "<!-- end:adapter -->"
       role: локальный справочник примеров для калибровки глубины правки
   platform_config:
     - path: adapters/skill/agents/openai.yaml

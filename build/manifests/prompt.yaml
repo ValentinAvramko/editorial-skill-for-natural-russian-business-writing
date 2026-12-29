@@ -24,9 +24,11 @@ deliverables:
   references:
     - path: adapters/prompt/humanize-russian-business-text.patterns.md
       source: core/patterns.md
+      before: "<!-- end:adapter -->"
       role: reference-файл паттернов для чатов, проектов и Gems; усиливает калибровку, но не меняет стандарт
     - path: adapters/prompt/humanize-russian-business-text.examples.md
       source: core/examples.md
+      before: "<!-- end:adapter -->"
       role: reference-файл примеров для калибровки глубины правки в file-backed сценариях
   platform_config: []
   supporting_docs:

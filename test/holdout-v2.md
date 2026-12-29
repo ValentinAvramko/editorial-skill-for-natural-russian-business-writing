@@ -22,10 +22,10 @@
 - Список SHA-256 всех 180 входов, `manifest.json` — `2a1e35c523945020b9c7a6877241bfb1a8d5dfb97429ef2342360485a128039a`.
 - Предварительно сгенерированный ключ перестановок, `key.json` — `8c5e330b556fd52db45437076f5d1f695d229060ffb292110fa59591207be8a7`.
 
-Материалы C и E подготовить по [протоколу пилота](./pilot-v2.md). Папка кандидата содержит распакованный `SKILL.md` и `references/`. Команда откажется использовать изменённые инструкции или существующий каталог.
+Материалы C и E подготовить по [протоколу пилота](./pilot-v2.md). Папка `../materials/v2-previous` из ревизии `ed15293` содержит распакованный `SKILL.md` и `references/`. Команда откажется использовать изменённые инструкции или существующий каталог.
 
 ```text
-python test/prepare_holdout.py --baseline ../materials/C --humanizer ../materials/E --candidate adapters/skill --output ../holdout-inputs
+python test/prepare_holdout.py --baseline ../materials/C --humanizer ../materials/E --candidate ../materials/v2-previous --output ../holdout-inputs
 ```
 
 ## Выборка
