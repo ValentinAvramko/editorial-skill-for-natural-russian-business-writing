@@ -7,9 +7,10 @@
 | Файл в `core/` | `adapters/skill/` | `adapters/prompt/` | Когда пересматривать |
 | --- | --- | --- | --- |
 | `core/prompt-spec.md` | `SKILL.md` | `humanize-russian-business-text.prompt.md`, `humanize-russian-business-text.instructions.md` | При любом изменении редакторских правил, workflow, жанровых ориентиров, жёстких ограничений или правила выдачи |
-| `core/patterns.md` | `references/patterns.md` | `humanize-russian-business-text.patterns.md` | При изменении таксономии паттернов, антипримеров или логики переисправления |
-| `core/examples.md` | `references/examples.md` | `humanize-russian-business-text.examples.md` | При изменении стиля правки, примеров до/после или пограничных случаев |
+| `core/patterns.md` до `<!-- end:adapter -->` | `references/patterns.md` | `humanize-russian-business-text.patterns.md` | При изменении таксономии паттернов, антипримеров или логики переисправления |
+| `core/examples.md` до `<!-- end:adapter -->` | `references/examples.md` | `humanize-russian-business-text.examples.md` | При изменении стиля правки, примеров до/после или пограничных случаев |
 | `core/eval-cases.md` | Общий слой оценки | Общий слой оценки | При изменении покрытия кейсов или ожидаемого поведения |
+| `core/editing-scenarios.md` | Общие проверки без установки в skill | Те же проверки без включения в промпт | При изменении выбора режима, границ правки, работы с источниками или профилем автора |
 | `core/eval-rubric.md` | Общий слой оценки | Общий слой оценки | При изменении шкалы, логики зачёта или критериев выпуска |
 
 ## Базовое правило
@@ -46,6 +47,8 @@ python build/build_adapters.py check
 ```
 
 Команда ничего не переписывает и падает с ошибкой, если `SKILL.md`, prompt deliverable-файлы или локальные reference-файлы разошлись с каноническим содержимым из `core/`.
+
+Для проверки поставок выполните `python test/test_packages.py -v`. При изменении состава файлов сверьте оба манифеста с содержимым архивов и пройдите [сценарии приёмки](../test/adapter-acceptance.md). Проверка синхронизации не показывает, открыл ли клиент справочник при выполнении запроса.
 
 ## Что считается завершённой синхронизацией
 

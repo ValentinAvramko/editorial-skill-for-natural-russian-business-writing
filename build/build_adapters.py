@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 ROOT = Path(__file__).resolve().parent.parent
 CORE_DIR = ROOT / "core"
 ADAPTERS_DIR = ROOT / "adapters"
 PROMPT_DIR = ADAPTERS_DIR / "prompt"
+SKILL_NAME = "humanize-russian-business-text"
 
 PROMPT_SPEC_PATH = CORE_DIR / "prompt-spec.md"
 PATTERNS_PATH = CORE_DIR / "patterns.md"
@@ -41,9 +44,9 @@ SECTION_ORDER = [
     "Правило выдачи",
 ]
 
-SKILL_FRONTMATTER = """---
-name: humanize-russian-business-text
-description: Приводи русскоязычный деловой текст к естественному, человеческому и профессиональному звучанию без нейрояза, канцелярита, корпоративного жаргона и шаблонных AI-формул. Используй этот skill при редактировании писем, сопроводительных писем, откликов, самопрезентаций, деловой переписки, коротких рабочих сообщений, описаний кейсов и проектов, технических требований и тестовых заданий. Выбирай локальную редактуру для живого исходника и глубокую реконструкцию для текста без смысловой иерархии, сохраняя факты, деловую уместность и доступные авторские опоры без искусственных ошибок и обещаний пройти AI-детектор.
+SKILL_FRONTMATTER = f"""---
+name: {SKILL_NAME}
+description: Пиши по фактам, разбирай и редактируй русские деловые письма, сообщения, отчёты, отклики и требования. Применяй для точечной правки, перестройки текста и замены жаргона с учётом адресата. Сам по себе перевод, анализ логики или написание кода не требует редактуры.
 ---
 """
 
@@ -52,59 +55,27 @@ SKILL_INTRO = """# Humanize Russian Business Text
 
 PROMPT_TITLE = "# Редакторская спецификация"
 
-SKILL_REFERENCES_SECTION = """## Локальные reference-файлы
+SKILL_REFERENCES_SECTION = """## Примеры и подсказки
 
-Этот skill использует локальные справочники как дополнительную калибровку, а не как источник новой редакторской политики.
-
-Открывай их по триггерам:
-
-- `references/patterns.md`: когда видишь AI-штампы, важничание, канцелярит, корпоративный жаргон, перечень без смысловой иерархии, одинаковую плотность, механическую humanization, слишком гладкий тон или риск переисправления.
-- `references/examples.md`: когда нужен ориентир по глубине вмешательства, тону, плотности или выбору между локальной редактурой и глубокой реконструкцией.
-
-Не копируй reference-примеры механически. Используй их как ориентир по тону, плотности и глубине редактуры.
+Перед правкой или написанием сверься с десятью парами в `references/examples.md`, если они ещё не даны в контексте. При сомнениях в выборе слов смотри `references/patterns.md`. Не переноси факты из примеров. Если файлы недоступны, используй правила выше.
 """
 
-PROMPT_REFERENCES_SECTION = """## Локальные reference-файлы
+PROMPT_REFERENCES_SECTION = """## Примеры и подсказки
 
-Если в контексте доступны файлы `humanize-russian-business-text.patterns.md` и `humanize-russian-business-text.examples.md`, используй их как прямой reference-слой.
-
-Открывай их по триггерам:
-
-- `humanize-russian-business-text.patterns.md`: когда видишь AI-штампы, важничание, канцелярит, корпоративный жаргон, перечень без смысловой иерархии, одинаковую плотность, механическую humanization, слишком гладкий тон или риск переисправления.
-- `humanize-russian-business-text.examples.md`: когда нужен ориентир по глубине вмешательства, тону, плотности или выбору между локальной редактурой и глубокой реконструкцией.
-
-Если этих файлов нет в чате, проекте или Gem, продолжай работать по этому prompt без них.
-
-Не копируй reference-примеры механически. Используй их как ориентир по тону, плотности и глубине редактуры.
+Если приложен `humanize-russian-business-text.examples.md`, перед правкой или написанием сверься с десятью парами. При сомнениях в выборе слов используй приложенный `humanize-russian-business-text.patterns.md`. Не переноси факты из примеров. Без файлов работай по этому промпту.
 """
 
 PROMPT_INSTRUCTIONS_TEXT = """# Humanize Russian Business Text
 
 ## Обязательный prompt-файл
 
-Файл `humanize-russian-business-text.prompt.md` обязателен и является главным файлом редакторской спецификации для этого адаптера.
+Используй только материалы, которые пользователь подключил к этому чату, проекту или Gem. Если среди них нет `humanize-russian-business-text.prompt.md`, сразу попроси подключить его и остановись. Не вызывай инструменты для поиска отсутствующего файла, не ищи его во внешних источниках и не заменяй справочниками.
 
-Всегда:
-
-1. сначала открой `humanize-russian-business-text.prompt.md`;
-2. следуй ему полностью как основному prompt-слою;
-3. не подменяй его своей краткой интерпретацией и не пересказывай его правила заново по памяти.
-
-Если `humanize-russian-business-text.prompt.md` недоступен в knowledge / files / sources, не заменяй его сокращённой версией из этих instructions. Вместо этого попроси подключить этот файл.
+Если файл подключён, сначала прочитай `humanize-russian-business-text.prompt.md`. Следуй его правилам при написании по фактам, разборе и правке. Соблюдай проверку смысла и формат ответа.
 
 ## Reference-файлы
 
-Если вместе с prompt-файлом доступны `humanize-russian-business-text.patterns.md` и `humanize-russian-business-text.examples.md`, используй их только как reference-слой к основному prompt.
-
-Вызывай их по триггерам, которые описаны в `humanize-russian-business-text.prompt.md`.
-
-Не копируй примеры механически. Используй их как ориентир по тону, плотности и глубине редактуры.
-
-## Правило ответа
-
-По умолчанию возвращай только итоговый отредактированный текст.
-
-Если платформа склонна добавлять объяснения по умолчанию, всё равно держись правила из `humanize-russian-business-text.prompt.md`: без мета-комментариев, если пользователь их явно не просил.
+Файлы `humanize-russian-business-text.patterns.md` и `humanize-russian-business-text.examples.md` необязательны. Используй их в случаях, указанных в основном промпте.
 """
 
 
@@ -192,6 +163,17 @@ def ensure_trailing_newline(text: str) -> str:
     return text.rstrip() + "\n"
 
 
+def reference_text(source: Path) -> str:
+    text = normalize_newlines(read_text(source))
+    marker = "\n<!-- end:adapter -->\n"
+    if text.count(marker) != 1:
+        raise ValueError(f"В {to_repo_relative(source)} нужна одна граница справочника")
+    short, _ = text.split(marker)
+    if not short.strip():
+        raise ValueError(f"Пустой справочник: {to_repo_relative(source)}")
+    return ensure_trailing_newline(short.strip())
+
+
 def build_expected_files() -> list[RenderedFile]:
     prompt_spec = read_text(PROMPT_SPEC_PATH)
     sections = parse_prompt_spec_sections(prompt_spec)
@@ -203,7 +185,7 @@ def build_expected_files() -> list[RenderedFile]:
     ]
 
     for target, source in SYNC_TARGETS.items():
-        rendered.append(RenderedFile(target, ensure_trailing_newline(normalize_newlines(read_text(source)).strip())))
+        rendered.append(RenderedFile(target, reference_text(source)))
     return rendered
 
 
@@ -248,6 +230,44 @@ def check_files(files: list[RenderedFile]) -> int:
     return 0
 
 
+def command_package(args: argparse.Namespace) -> int:
+    files = build_expected_files()
+    if check_files(files):
+        return 1
+
+    # Берём только файлы поставки. Содержимое рабочей папки может быть личным.
+    skill_dir = SKILL_PATH.parent
+    metadata = skill_dir / "agents" / "openai.yaml"
+    skill = {}
+    prompt = {}
+    for path in [*(item.path for item in files), metadata]:
+        if path.is_symlink() or path.parent.is_symlink() or not path.is_file():
+            raise ValueError(f"Нужен обычный файл поставки: {to_repo_relative(path)}")
+        content = path.read_text(encoding="utf-8")
+        if not content.strip():
+            raise ValueError(f"Пустой файл: {to_repo_relative(path)}")
+        if path.parent == PROMPT_DIR:
+            prompt[path.name] = content
+        else:
+            skill[f"{SKILL_NAME}/{path.relative_to(skill_dir).as_posix()}"] = content
+
+    output = args.output
+    if output.exists():
+        raise ValueError(f"Выберите новый каталог для архивов: {output}")
+    output.mkdir(parents=True)
+    for name, entries in [(SKILL_NAME, skill), (f"{SKILL_NAME}-prompt", prompt)]:
+        archive = output / f"{name}.zip"
+        with ZipFile(archive, "x") as package:
+            for member, content in sorted(entries.items()):
+                # Фиксированные дата, права и LF исключают зависимость от checkout.
+                info = ZipInfo(member)
+                info.create_system = 3
+                info.external_attr = 0o100644 << 16
+                package.writestr(info, content.encode("utf-8"), compress_type=ZIP_DEFLATED)
+        print(f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}")
+    return 0
+
+
 def to_repo_relative(path: Path) -> str:
     return path.relative_to(ROOT).as_posix()
 
@@ -267,6 +287,12 @@ def build_parser() -> argparse.ArgumentParser:
         "check", help="Проверить, что производные adapter-файлы синхронизированы."
     )
     check_parser.set_defaults(func=command_check)
+
+    package_parser = subparsers.add_parser(
+        "package", help="Проверить сборку и создать два ZIP для локальной установки."
+    )
+    package_parser.add_argument("--output", type=Path, required=True, help="Новый каталог")
+    package_parser.set_defaults(func=command_package)
     return parser
 
 

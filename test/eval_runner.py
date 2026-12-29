@@ -16,6 +16,14 @@ CASES_PATH = ROOT / "core" / "eval-cases.md"
 RUBRIC_PATH = ROOT / "core" / "eval-rubric.md"
 
 CASE_PATTERN = re.compile(r"^## Кейс (\d+)\. (.+)$")
+SUITES = {
+    "regression": range(1, 21),
+    "pilot": range(21, 33),
+    "holdout": range(33, 69),
+    "all": range(1, 69),
+}
+# До появления поля suite отчёты включали 20, 12 или 32 кейса.
+LEGACY_SETS = (SUITES["regression"], SUITES["pilot"], range(1, 33))
 
 CRITERIA = [
     ("meaning_preserved", "Сохранение смысла"),
@@ -60,7 +68,8 @@ def load_cases(path: Path = CASES_PATH) -> list[EvalCase]:
     expected_behavior: list[str] = []
 
     def flush_case() -> None:
-        nonlocal current_id, current_title, current_section, input_lines, expected_behavior
+        nonlocal current_id, current_title, current_section
+        nonlocal input_lines, expected_behavior
         if current_id is None or current_title is None:
             return
         input_text = "\n".join(trim_blank_edges(input_lines)).strip()
@@ -142,11 +151,55 @@ def make_template_case(case: EvalCase) -> dict[str, Any]:
     }
 
 
+def select_cases(suite: str) -> list[EvalCase]:
+    source = load_cases()
+    if [c.case_id for c in source] != list(SUITES["all"]):
+        raise ValueError(
+            "В исходнике нужны все задания 1–68 по одному разу и по порядку"
+        )
+    cases = [c for c in source if c.case_id in SUITES[suite]]
+    if any(
+        not c.input_text or not c.expected_behavior or not all(c.expected_behavior)
+        for c in cases
+    ):
+        raise ValueError("У каждого задания нужны вход и критерии оценки")
+    return cases
+
+
+def validate_run(payload: dict[str, Any]) -> None:
+    if not isinstance(payload, dict) or not isinstance(payload.get("cases"), list):
+        raise ValueError("Ожидается объект со списком cases")
+    ids = []
+    for case in payload["cases"]:
+        if not isinstance(case, dict) or type(case.get("case_id")) is not int:
+            raise ValueError("Для каждого кейса нужен целочисленный case_id")
+        ids.append(case["case_id"])
+    if len(set(ids)) != len(ids):
+        raise ValueError("В прогоне повторяются номера кейсов")
+    if "suite" in payload:
+        suite = payload["suite"]
+        if not isinstance(suite, str) or suite not in SUITES:
+            raise ValueError("Неизвестный набор заданий")
+        expected = set(SUITES[suite])
+        if set(ids) != expected:
+            raise ValueError(
+                f"Набор {suite}: пропущены {sorted(expected - set(ids))}, "
+                f"лишние {sorted(set(ids) - expected)}"
+            )
+    elif not any(sorted(ids) == list(legacy) for legacy in LEGACY_SETS):
+        raise ValueError("Для нового прогона укажите suite и заполните весь набор")
+
+
 def command_export_cases(args: argparse.Namespace) -> int:
-    cases = [make_template_case(case) for case in load_cases()]
+    selected = select_cases(args.suite)
+    if args.inputs_only:
+        write_json(Path(args.output), {"inputs": [c.input_text for c in selected]})
+        return 0
+    cases = [make_template_case(case) for case in selected]
     payload = {
         "cases_source": to_repo_relative(CASES_PATH),
         "rubric_source": to_repo_relative(RUBRIC_PATH),
+        "suite": args.suite,
         "exported_at": utc_now_iso(),
         "cases": cases,
     }
@@ -155,8 +208,9 @@ def command_export_cases(args: argparse.Namespace) -> int:
 
 
 def command_init_run(args: argparse.Namespace) -> int:
-    cases = [make_template_case(case) for case in load_cases()]
+    cases = [make_template_case(case) for case in select_cases(args.suite)]
     payload = {
+        "suite": args.suite,
         "run_name": args.name,
         "target": args.target,
         "created_at": utc_now_iso(),
@@ -172,7 +226,8 @@ def command_init_run(args: argparse.Namespace) -> int:
 def command_report(args: argparse.Namespace) -> int:
     run_path = Path(args.input)
     payload = json.loads(run_path.read_text(encoding="utf-8-sig"))
-    reports = build_case_reports(payload.get("cases", []))
+    validate_run(payload)
+    reports = build_case_reports(payload["cases"])
     run_decision = decide_run(reports)
     report_text = render_report(payload, reports, run_decision)
 
@@ -190,12 +245,19 @@ def build_case_reports(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for case in cases:
         case_id = case.get("case_id")
         title = case.get("title")
+        output = case.get("candidate_output")
+        if not isinstance(output, str) or not output.strip():
+            raise ValueError(f"Кейс {case_id}: нужен непустой candidate_output")
         scores_raw = case.get("scores", {})
+        if not isinstance(scores_raw, dict) or set(scores_raw) != {
+            k for k, _ in CRITERIA
+        }:
+            raise ValueError(f"Кейс {case_id}: нужны ровно восемь оценок рубрики")
         scores: dict[str, int] = {}
 
         for key, label in CRITERIA:
             value = scores_raw.get(key)
-            if value not in (0, 1, 2):
+            if type(value) is not int or value not in (0, 1, 2):
                 raise ValueError(
                     f"Кейс {case_id}: критерий '{label}' должен быть 0, 1 или 2, сейчас: {value!r}"
                 )
@@ -249,7 +311,9 @@ def render_report(
 ) -> str:
     total_cases = len(reports)
     ready = sum(1 for report in reports if report["decision"] == DECISION_READY)
-    needs_work = sum(1 for report in reports if report["decision"] == DECISION_NEEDS_WORK)
+    needs_work = sum(
+        1 for report in reports if report["decision"] == DECISION_NEEDS_WORK
+    )
     failed = sum(1 for report in reports if report["decision"] == DECISION_FAIL)
     total_score = sum(report["total"] for report in reports)
     max_score = total_cases * len(CRITERIA) * 2
@@ -291,9 +355,7 @@ def render_report(
                 f"- Кейс {report['case_id']}. {report['title']}: {str(report['notes']).strip()}"
             )
 
-    reports_with_signals = [
-        report for report in reports if report["external_signals"]
-    ]
+    reports_with_signals = [report for report in reports if report["external_signals"]]
     if reports_with_signals:
         lines.extend(
             [
@@ -363,6 +425,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Выгрузить кейсы из core/eval-cases.md в JSON.",
     )
     export_cases.add_argument("--output", required=True, help="Путь к JSON-файлу.")
+    export_cases.add_argument(
+        "--inputs-only",
+        action="store_true",
+        help="Только тексты задач без ключей оценивания.",
+    )
     export_cases.set_defaults(func=command_export_cases)
 
     init_run = subparsers.add_parser(
@@ -377,6 +444,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     init_run.add_argument("--output", required=True, help="Путь к JSON-файлу прогона.")
     init_run.set_defaults(func=command_init_run)
+    for command in (export_cases, init_run):
+        command.add_argument(
+            "--suite", choices=SUITES, default="all", help="Набор заданий."
+        )
 
     report = subparsers.add_parser(
         "report",
