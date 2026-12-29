@@ -46,7 +46,7 @@ SECTION_ORDER = [
 
 SKILL_FRONTMATTER = f"""---
 name: {SKILL_NAME}
-description: Используй для разбора и редактирования русских деловых писем, сообщений, отчётов, откликов и требований. Подходит для точечной правки и перестройки текста. Перевод, анализ логики API и реализация требований сами по себе не требуют редакторской правки.
+description: Пиши по фактам, разбирай и редактируй русские деловые письма, сообщения, отчёты, отклики и требования. Применяй для точечной правки, перестройки текста и замены жаргона с учётом адресата. Сам по себе перевод, анализ логики или написание кода не требует редактуры.
 ---
 """
 
@@ -55,24 +55,14 @@ SKILL_INTRO = """# Humanize Russian Business Text
 
 PROMPT_TITLE = "# Редакторская спецификация"
 
-SKILL_REFERENCES_SECTION = """## Локальные reference-файлы
+SKILL_REFERENCES_SECTION = """## Примеры и подсказки
 
-Используй справочники по необходимости.
-
-- `references/patterns.md` помогает распознать штампы, тяжёлые конструкции, перечисления без приоритетов и риск лишней правки.
-- `references/examples.md` показывает, как выбрать глубину вмешательства и тон с учётом задачи и адресата.
-
-Примеры иллюстрируют правила. Не копируй их механически и не расширяй по ним границы запроса.
+Перед правкой или написанием сверься с десятью парами в `references/examples.md`, если они ещё не даны в контексте. При сомнениях в выборе слов смотри `references/patterns.md`. Не переноси факты из примеров. Если файлы недоступны, используй правила выше.
 """
 
-PROMPT_REFERENCES_SECTION = """## Локальные reference-файлы
+PROMPT_REFERENCES_SECTION = """## Примеры и подсказки
 
-Если в чате, проекте или Gem доступны справочники, используй их по необходимости.
-
-- `humanize-russian-business-text.patterns.md` помогает распознать штампы, тяжёлые конструкции, перечисления без приоритетов и риск лишней правки.
-- `humanize-russian-business-text.examples.md` показывает, как выбрать глубину вмешательства и тон с учётом задачи и адресата.
-
-Примеры иллюстрируют правила. Не копируй их механически и не расширяй по ним границы запроса. Без справочников работай по этому промпту.
+Если приложен `humanize-russian-business-text.examples.md`, перед правкой или написанием сверься с десятью парами. При сомнениях в выборе слов используй приложенный `humanize-russian-business-text.patterns.md`. Не переноси факты из примеров. Без файлов работай по этому промпту.
 """
 
 PROMPT_INSTRUCTIONS_TEXT = """# Humanize Russian Business Text
@@ -81,7 +71,7 @@ PROMPT_INSTRUCTIONS_TEXT = """# Humanize Russian Business Text
 
 Используй только материалы, которые пользователь подключил к этому чату, проекту или Gem. Если среди них нет `humanize-russian-business-text.prompt.md`, сразу попроси подключить его и остановись. Не вызывай инструменты для поиска отсутствующего файла, не ищи его во внешних источниках и не заменяй справочниками.
 
-Если файл подключён, сначала прочитай `humanize-russian-business-text.prompt.md`. Следуй полной спецификации, включая выбор режима, проверку смысла и правило выдачи.
+Если файл подключён, сначала прочитай `humanize-russian-business-text.prompt.md`. Следуй его правилам при написании по фактам, разборе и правке. Соблюдай проверку смысла и формат ответа.
 
 ## Reference-файлы
 
@@ -173,6 +163,17 @@ def ensure_trailing_newline(text: str) -> str:
     return text.rstrip() + "\n"
 
 
+def reference_text(source: Path) -> str:
+    text = normalize_newlines(read_text(source))
+    marker = "\n<!-- end:adapter -->\n"
+    if text.count(marker) != 1:
+        raise ValueError(f"В {to_repo_relative(source)} нужна одна граница справочника")
+    short, _ = text.split(marker)
+    if not short.strip():
+        raise ValueError(f"Пустой справочник: {to_repo_relative(source)}")
+    return ensure_trailing_newline(short.strip())
+
+
 def build_expected_files() -> list[RenderedFile]:
     prompt_spec = read_text(PROMPT_SPEC_PATH)
     sections = parse_prompt_spec_sections(prompt_spec)
@@ -184,7 +185,7 @@ def build_expected_files() -> list[RenderedFile]:
     ]
 
     for target, source in SYNC_TARGETS.items():
-        rendered.append(RenderedFile(target, ensure_trailing_newline(normalize_newlines(read_text(source)).strip())))
+        rendered.append(RenderedFile(target, reference_text(source)))
     return rendered
 
 

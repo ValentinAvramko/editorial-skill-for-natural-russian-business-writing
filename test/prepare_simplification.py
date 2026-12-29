@@ -1,4 +1,4 @@
-"""Готовит 80 × 6 входов без оценок и без вызовов моделей."""
+"""Готовит шесть исходных вариантов и по запросу седьмой, без оценок и запуска моделей."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ NAME = "humanize-russian-business-text"
 ARMS = "ABCDEF"
 GROUPS = ("штампы", "канцелярит", "заимствования", "кальки", "построение", "чистовые")
 CANDIDATE_PREFIX = "0cec179d11cfae2ff6e8b42275733517cd12ddd9e330ba9dd7ac4440ad67afc5"
+CHALLENGER_PREFIX = "7485f8bddadb0c7fbefc3101389cb6328cf4a3a511257bf567e92abd9dd3fdf5"
 
 
 def digest(value: str) -> str:
@@ -38,7 +39,9 @@ def read_cases() -> list[dict[str, str]]:
     return cases
 
 
-def prepare(baseline: Path, candidate: Path, output: Path) -> None:
+def prepare(
+    baseline: Path, candidate: Path, output: Path, challenger: Path | None = None
+) -> None:
     short = (SOURCE / "short.md").read_text(encoding="utf-8").strip()
     examples = (SOURCE / "examples.md").read_text(encoding="utf-8").strip()
     if (
@@ -62,6 +65,11 @@ def prepare(baseline: Path, candidate: Path, output: Path) -> None:
         "E": core + end,
         "F": core + pairs + end,
     }
+    if challenger is not None:
+        new = instructions(challenger, NAME, candidate=True)
+        if digest(new) != CHALLENGER_PREFIX:
+            raise ValueError("Для G нужна зафиксированная версия короткого редактора")
+        prefixes["G"] = new
     cases = read_cases()
     other = [*prefixes.values(), *(case.input_text for case in load_cases())]
     if any(row["material"] in text for row in cases for text in other):
@@ -89,7 +97,10 @@ def prepare(baseline: Path, candidate: Path, output: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, required=True)
-    parser.add_argument("--candidate", type=Path, default=ROOT / "adapters/skill")
+    parser.add_argument(
+        "--candidate", type=Path, required=True, help="Папка skill из ed15293 (D)"
+    )
+    parser.add_argument("--challenger", type=Path, help="Папка короткого редактора (G)")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    prepare(args.baseline, args.candidate, args.output)
+    prepare(args.baseline, args.candidate, args.output, args.challenger)

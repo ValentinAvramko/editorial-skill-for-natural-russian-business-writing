@@ -1,4 +1,4 @@
 interface:
   display_name: "Редактор русского делового текста"
-  short_description: "Разбор и правка писем, отчётов и требований"
-  default_prompt: "Используй $humanize-russian-business-text и отредактируй текст в пределах моей просьбы, сохрани факты и тон автора."
+  short_description: "Письма, отчёты и требования по фактам или черновику"
+  default_prompt: "Используй $humanize-russian-business-text и подготовь текст по моим материалам, сохрани факты, условия и тон."
